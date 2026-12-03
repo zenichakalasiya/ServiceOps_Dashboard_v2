@@ -664,11 +664,13 @@ function save(place) {
               <div class="sec">
                 <div class="sec-h">Visibility &amp; sharing</div>
                 <label class="acc-lbl">Widget Access Level <i v-if="!predefinedEdit">*</i></label>
-                <div class="seg fill acc-seg">
+                <!-- Hairline-card radios — THE form radio (2026-12-03, user: "option 2" of the radio
+                     variants review). Input height, radio left, a 1px --sel edge when chosen. -->
+                <div class="rc-row" role="radiogroup" aria-label="Widget Access Level">
                   <button
-                    v-for="(a, k) in ACCESS" :key="k" class="seg-b" :class="{ on: cfg.access === k }"
-                    @click="cfg.access = k"
-                  >{{ a.label }}</button>
+                    v-for="(a, k) in ACCESS" :key="k" type="button" class="rc" :class="{ on: cfg.access === k }"
+                    role="radio" :aria-checked="cfg.access === k" @click="cfg.access = k"
+                  ><i class="rc-dot" /><span>{{ a.label }}</span></button>
                 </div>
                 <p class="acc-note"><Icon name="info" :size="14" /> {{ ACC_DESC[cfg.access] }}</p>
                 <div v-if="cfg.access === 'restricted'" class="grid2" style="margin-top:12px">
@@ -738,14 +740,7 @@ function save(place) {
                   <!-- 2026-09-24 Figma: two outlined chips, the chosen one edged near-black
                        with a check — not the segmented track -->
                   <div class="sec-h dm-head dm-title">Data source</div>
-                  <!-- DEMO: which Manual / Query design is live — A cards · D banner (store.ui.modeUi) -->
-                  <div class="dm-demo" title="Prototype only — compare the two designs">
-                    <span>Demo · switch UI</span>
-                    <button :class="{ on: !['banner', 'pill'].includes(store.ui.modeUi) }" @click="store.ui.modeUi = 'cards'">A · Cards</button>
-                    <button :class="{ on: store.ui.modeUi === 'banner' }" @click="store.ui.modeUi = 'banner'">D · Banner</button>
-                    <button :class="{ on: store.ui.modeUi === 'pill' }" @click="store.ui.modeUi = 'pill'">Black pill</button>
-                  </div>
-                  <DataModeSwitch v-model="cfg.mode" :variant="['banner', 'pill'].includes(store.ui.modeUi) ? store.ui.modeUi : 'cards'" :subject="isKpi ? 'KPI' : 'chart'" />
+                  <DataModeSwitch v-model="cfg.mode" variant="tabs" :subject="isKpi ? 'KPI' : 'chart'" />
                 </template>
               </div>
               <!-- families without a chart type still need the Manual / Query switch -->
@@ -754,14 +749,7 @@ function save(place) {
                    Axes. It asks how the data is FETCHED, so it says so. -->
               <div v-else-if="!isShortcut && !isText" class="sec">
                 <div class="sec-h dm-title">Data source</div>
-                <!-- DEMO: which Manual / Query design is live — A cards · D banner (store.ui.modeUi) -->
-                <div class="dm-demo" title="Prototype only — compare the two designs">
-                  <span>Demo · switch UI</span>
-                  <button :class="{ on: !['banner', 'pill'].includes(store.ui.modeUi) }" @click="store.ui.modeUi = 'cards'">A · Cards</button>
-                  <button :class="{ on: store.ui.modeUi === 'banner' }" @click="store.ui.modeUi = 'banner'">D · Banner</button>
-                    <button :class="{ on: store.ui.modeUi === 'pill' }" @click="store.ui.modeUi = 'pill'">Black pill</button>
-                </div>
-                <DataModeSwitch v-model="cfg.mode" :variant="['banner', 'pill'].includes(store.ui.modeUi) ? store.ui.modeUi : 'cards'" :subject="isKpi ? 'KPI' : 'chart'" />
+                <DataModeSwitch v-model="cfg.mode" variant="tabs" :subject="isKpi ? 'KPI' : 'chart'" />
               </div>
 
               <!-- Query — Shortcuts always; Widget/KPI when "Query Based" tab is active -->
@@ -852,10 +840,11 @@ function save(place) {
               <template v-if="curType.kind === 'gauge' && manualMode">
                 <div class="sec">
                   <div class="sec-h">Measurement</div>
-                  <div class="seg">
-                    <button class="seg-b" :class="{ on: cfg.gaugeMode==='count' }" @click="cfg.gaugeMode='count'">Count</button>
-                    <button class="seg-b" :class="{ on: cfg.gaugeMode==='aggregate' }" @click="cfg.gaugeMode='aggregate'">Aggregate</button>
-                    <button class="seg-b" :class="{ on: cfg.gaugeMode==='percentage' }" @click="cfg.gaugeMode='percentage'">Percentage</button>
+                  <div class="rc-row" role="radiogroup" aria-label="Measurement">
+                    <button
+                      v-for="m in [['count','Count'],['aggregate','Aggregate'],['percentage','Percentage']]" :key="m[0]" type="button"
+                      class="rc" :class="{ on: cfg.gaugeMode === m[0] }" role="radio" :aria-checked="cfg.gaugeMode === m[0]" @click="cfg.gaugeMode = m[0]"
+                    ><i class="rc-dot" /><span>{{ m[1] }}</span></button>
                   </div>
                   <div v-if="cfg.gaugeMode==='aggregate'" class="grid2">
                     <div class="fld"><label>Function</label><Dropdown v-model="cfg.gaugeFn" :options="AGG_FNS" /></div>
@@ -1262,7 +1251,18 @@ function save(place) {
 /* Visibility & Sharing — Figma: a 276px switch (three equal segments), then the grey
    note band under it */
 .acc-lbl { display: block; font-size: 12px; font-weight: 400; color: var(--cfg-text); margin-bottom: 4px; }
-.acc-seg { width: 276px; max-width: 100%; }
+/* Hairline-card radios — the FORM RADIO for every form / configurable-field panel (2026-12-03,
+   user, "option 2"). 30px like an input, 4px corner, a --border-control hairline, radio LEFT of
+   the label; chosen = a 1px --sel edge and a filled dot. No bold, no thick ring. */
+.rc-row { display: flex; gap: 8px; max-width: 360px; }
+.rc { flex: 1; min-width: 0; height: 30px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--border-control); border-radius: 4px; background: var(--surface); color: var(--cfg-text); font-size: 12px; cursor: pointer; transition: border-color .15s, color .15s; }
+.rc span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rc:hover { border-color: var(--border-strong); }
+.rc.on { border-color: var(--sel); color: var(--cfg-title); }
+.rc-dot { flex: none; width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--border-strong); background: var(--surface); transition: border-color .15s, background .15s; }
+.rc.on .rc-dot { border-color: var(--sel); background: radial-gradient(circle, var(--sel) 0 3px, var(--surface) 3.6px); }
+.rc-row + .grid2 { margin-top: 12px; }
+.rc:focus-visible { outline: 2px solid var(--focus, #2563eb); outline-offset: 2px; }
 /* Free Text layout cards — the tab track's grey (--seg-track) for both; chosen = --sel edge */
 .nl-row { display: flex; gap: 8px; }
 .nl-c { flex: 1; max-width: 132px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 8px 6px; border: 1px solid transparent; border-radius: var(--r-lg); background: var(--seg-track); color: var(--muted); font-size: 12px; cursor: pointer; transition: border-color .15s; }
@@ -1309,10 +1309,6 @@ function save(place) {
 /* the Black pill is a slim 36px track, so the field under it sits 4px closer still (user) */
 .sec:has(> .dm-seg) { padding-bottom: 14px; }
 /* the prototype's demo pill for comparing the two designs — dashed, so it never reads as UI */
-.dm-demo { display: flex; align-items: center; gap: 4px; margin: 0 0 8px; padding: 4px 6px; border: 1px dashed var(--border-strong); border-radius: var(--r); font-size: 11px; color: var(--muted); width: fit-content; }
-.dm-demo span { margin-right: 4px; }
-.dm-demo button { height: 22px; padding: 0 8px; border: none; border-radius: 4px; background: transparent; color: var(--ink-2); font-size: 11px; cursor: pointer; }
-.dm-demo button.on { background: var(--sel); color: var(--sel-ink); }
 .open-dd { display: flex; flex-direction: column; gap: 3px; border: 1px solid var(--primary-soft); border-radius: 4px; padding: 5px; background: var(--primary-softer); }
 .dd-opt { display: flex; align-items: center; justify-content: space-between; padding: 7px 10px; border: none; background: transparent; border-radius: 4px; font-size: 13px; text-align: left; }
 .dd-opt:hover { background: var(--surface); } .dd-opt.on { background: var(--surface); color: var(--primary-700); font-weight: 600; }

@@ -20,7 +20,7 @@ import Icon from '../ui/Icon.vue'
 
 const props = defineProps({
   modelValue: { type: String, default: 'manual' },   // 'manual' | 'query'
-  variant: { type: String, default: 'cards' },       // 'cards' | 'banner' | 'pill'
+  variant: { type: String, default: 'tabs' },        // 'tabs' | 'cards' | 'banner' | 'pill'
   subject: { type: String, default: 'chart' },       // what is being built, for the copy
 })
 const emit = defineEmits(['update:modelValue'])
@@ -36,8 +36,17 @@ const other = computed(() => MODES.value.find((m) => m.id !== cur.value.id))
 </script>
 
 <template>
+  <!-- tabs (2026-12-02, user): the sidebar's minimal segmented track — grey track, the chosen
+       segment a white chip, text only. The live design; the others are kept for reference. -->
+  <div v-if="variant === 'tabs'" class="seg dm-tabs" role="radiogroup" aria-label="Data source">
+    <button
+      v-for="m in MODES" :key="m.id" type="button" class="seg-b" :class="{ on: m.id === cur.id }"
+      role="radio" :aria-checked="m.id === cur.id" :title="m.line" @click="emit('update:modelValue', m.id)"
+    >{{ m.title }}</button>
+  </div>
+
   <!-- A · option cards -->
-  <div v-if="variant === 'cards'" class="dm-cards" role="radiogroup" aria-label="Data source">
+  <div v-else-if="variant === 'cards'" class="dm-cards" role="radiogroup" aria-label="Data source">
     <button
       v-for="m in MODES" :key="m.id" type="button" class="dm-card" :class="{ on: m.id === cur.id }"
       role="radio" :aria-checked="m.id === cur.id" @click="emit('update:modelValue', m.id)"
@@ -73,6 +82,8 @@ const other = computed(() => MODES.value.find((m) => m.id !== cur.value.id))
 </template>
 
 <style scoped>
+.dm-tabs { width: fit-content; }
+
 /* ── A · cards ── */
 .dm-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .dm-card { position: relative; display: flex; align-items: flex-start; gap: 10px; padding: 12px; min-height: 72px; text-align: left; border: 1px solid var(--border-control); border-radius: var(--r-lg); background: var(--surface); color: var(--ink); cursor: pointer; transition: border-color .15s, background .15s; }
