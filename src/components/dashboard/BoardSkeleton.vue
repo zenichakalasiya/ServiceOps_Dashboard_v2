@@ -5,8 +5,8 @@
  * Idea taken from opendashboards.com (studied live 2026-11-20): its skeleton cards are
  * absolutely positioned and GLIDE between layouts (translate / width / height, 760ms,
  * cubic-bezier(.7,0,.2,1)), new cards pop in from ~96%, each card carries a chart GLYPH
- * (bars, area, trend line, ring, rows) tinted 3–8% of the text colour, and a status pill
- * narrates the work. Our twist: every variant ENDS on the board's REAL layout, each card
+ * (bars, area, trend line, ring, rows) tinted 3–8% of the text colour. (Its narrating status
+ * pill was copied too and REMOVED 2026-12-07 by the user: skeleton only.) Our twist: every variant ENDS on the board's REAL layout, each card
  * wearing its tile's REAL glyph — so the hand-off to the live board is a crossfade in place,
  * never a jump.
  *
@@ -127,15 +127,20 @@ onMounted(() => {
   start()
 })
 
-/* the real layout, capped to roughly what fits on first sight */
+/* The real layout, down to a little past the first screen. EVERY card in that range has to
+   be covered: the skeleton fades out on top of the real tiles (DashboardView · bsk-x), so a
+   tile with no card over it shows up early, on its own (a 14-card cap did exactly that). */
+const SIGHT = typeof innerHeight === 'number' ? Math.max(1100, innerHeight + 200) : 1100
 const finalRects = computed(() => {
   const all = pack(items.value, W.value)
   const out = []
-  for (const r of all) { if (out.length >= 14 || r.y > 1100) break; out.push(r) }
+  for (const r of all) { if (out.length >= 48 || r.y > SIGHT) break; out.push(r) }
   return out
 })
 const finalGlyphs = computed(() => items.value.filter((i) => !i.groupEnd).map((i) => i.glyph))
-const N = computed(() => Math.max(finalRects.value.length, 3))
+/* the CAST that plays the choreography — kept to 14 so the draft layouts stay readable; the
+   final-layout cards beyond it join only once the board settles */
+const N = computed(() => Math.max(Math.min(finalRects.value.length, 14), 3))
 
 /* draft layouts for Choreograph — deliberately NOT the real one, so the settle reads as a decision */
 const DRAFT_A = [[6, 2, 'bars'], [6, 2, 'area'], [4, 1, 'kpi'], [4, 1, 'kpi'], [4, 1, 'kpi'], [12, 2, 'trend'], [6, 2, 'ring'], [6, 2, 'rows']]
@@ -165,7 +170,10 @@ const frame = computed(() => {
     const A = draft(DRAFT_A), B = draft(DRAFT_B)
     const every = Math.min(170, 1150 / n)
     const phase = now < 1450 ? 'A' : now < 2150 ? 'B' : 'F'
-    const cards = Array.from({ length: n }, (_, i) => {
+    // in the final phase the cards beyond the cast fade in at their places, just after the settle
+    const count = phase === 'F' ? Math.max(n, fin.length) : n
+    const cards = Array.from({ length: count }, (_, i) => {
+      if (i >= n) return card(fin[i], now >= 2200 + (i - n) * 30, fg[i], { band: fin[i].band })
       const on = now >= 120 + i * every
       if (phase === 'A') return card(A.rects[i], on, A.glyphs[i])
       if (phase === 'B') return card(B.rects[i], true, B.glyphs[i])
@@ -266,11 +274,7 @@ const cardStyle = (c) => ({
     </div>
 
     <div v-if="frame.sweep" class="bsk-sweep" />
-
-    <div class="bsk-note" :style="{ top: Math.min(height / 2, 230) + 'px' }">
-      <svg class="spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.22-8.56" /></svg>
-      <Transition name="bsk-cap" mode="out-in"><span :key="frame.caption">{{ frame.caption }}</span></Transition>
-    </div>
+    <!-- No status pill (removed 2026-12-07, user): the skeleton alone says "loading". -->
   </div>
 </template>
 
@@ -354,24 +358,5 @@ const cardStyle = (c) => ({
 }
 @keyframes skSweep { from { background-position: 120% 0; } to { background-position: -30% 0; } }
 
-/* the status pill that narrates the load */
-.bsk-note {
-  position: absolute; left: 50%; z-index: 2;
-  translate: -50% -50%;
-  display: inline-flex; align-items: center; gap: 6px;
-  height: 30px; padding: 0 12px;
-  border: 1px solid var(--border); border-radius: 999px;
-  background: var(--surface);
-  box-shadow: 0 1px 2px rgba(16, 24, 40, .06);
-  color: var(--ink-2); font-size: 12.5px; white-space: nowrap;
-  transition: top 760ms var(--e);
-}
-.spin { animation: skSpin .9s linear infinite; flex: none; }
-@keyframes skSpin { to { transform: rotate(360deg); } }
-.bsk-cap-enter-active, .bsk-cap-leave-active { transition: opacity 160ms ease, translate 200ms var(--pop); }
-.bsk-cap-enter-from { opacity: 0; translate: 0 5px; }
-.bsk-cap-leave-to { opacity: 0; translate: 0 -5px; }
-
 .reduce, .reduce * { transition: none !important; animation: none !important; }
-.reduce .spin { animation: skSpin 1.6s linear infinite !important; }
 </style>
